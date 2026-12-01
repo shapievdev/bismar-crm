@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\Ai\ConsultantController;
 use App\Http\Controllers\Api\Ai\QuestionLogController;
 use App\Http\Controllers\Api\Ai\SettingsController;
-use App\Http\Controllers\Api\Analytics\AnalystController;
 use App\Http\Controllers\Api\Analytics\CustomerController as AnalyticsCustomerController;
 use App\Http\Controllers\Api\Analytics\DepartmentSalesController as AnalyticsDepartmentSalesController;
 use App\Http\Controllers\Api\Analytics\DirectoryController as AnalyticsDirectoryController;
@@ -21,6 +20,7 @@ use App\Http\Controllers\Api\Analytics\SharedStaffReportController;
 use App\Http\Controllers\Api\Analytics\StaffController;
 use App\Http\Controllers\Api\Analytics\StaffExportController;
 use App\Http\Controllers\Api\Analytics\StaffLinkController;
+use App\Http\Controllers\Api\Analytics\TvBoardController;
 use App\Http\Controllers\Api\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Api\Auth\AuthenticatedUserController;
 use App\Http\Controllers\Api\Auth\ImpersonationController;
@@ -665,6 +665,7 @@ Route::middleware([
         Route::put('modules/{module}', [CourseStructureController::class, 'updateModule'])->name('modules.update');
         Route::post('modules/{module}/lessons', [CourseStructureController::class, 'storeLesson'])->name('lessons.store');
         Route::put('lessons/{lesson}', [CourseStructureController::class, 'updateLesson'])->name('lessons.update');
+        Route::put('lessons/{lesson}/position', [CourseStructureController::class, 'moveLesson'])->name('lessons.move');
 
         /*
          * Согласование урока (2026-09-30) — те же два адреса, что у документа и
@@ -1090,27 +1091,6 @@ Route::middleware(['auth:sanctum', EnsureEmployed::class, 'can:'.Permission::Vie
         // Списки для фильтров и дата, по которую доехала витрина.
         Route::get('directory', [AnalyticsDirectoryController::class, 'index'])->name('directory');
 
-        /*
-         * ИИ-аналитик: спросить о цифрах словами и получить в ответ объяснение
-         * вместе с собранным дашбордом.
-         *
-         * Тем же правом, что и вкладки: разделять «кто видит выручку» и «кто
-         * складывает из неё панель» нечем — это та же цифра, в том же разрезе,
-         * посчитанная тем же кодом (см. DashboardExecutor).
-         *
-         * У самого вопроса предел частоты строже: каждый стоит вызова модели,
-         * и зажатая кнопка не должна превращаться в счёт от поставщика. Чтение
-         * своей переписки под него не попадает — оно модель не трогает.
-         */
-        Route::prefix('ai')->as('ai.')->group(function (): void {
-            Route::post('ask', [AnalystController::class, 'ask'])
-                ->middleware('throttle:20,1')
-                ->name('ask');
-
-            Route::get('history', [AnalystController::class, 'history'])->name('history');
-            Route::delete('history', [AnalystController::class, 'forget'])->name('forget');
-        });
-
         Route::get('sales', [AnalyticsSalesController::class, 'index'])->name('sales');
         // Разрез ограничен на маршруте: имя колонки попадает в SQL склейкой,
         // и неизвестное значение должно упереться в 404, а не дойти до отчёта.
@@ -1525,6 +1505,11 @@ Route::middleware(['auth:sanctum', EnsureEmployed::class])->prefix('chat')->as('
     Route::get('link-preview', [LinkPreviewController::class, 'show'])->name('link-preview');
 });
 
+// The screen account can read only the sanitized TV projection, not normal reports.
+Route::get('analytics/race/tv', TvBoardController::class)
+    ->middleware(['auth:sanctum', EnsureEmployed::class])
+    ->name('analytics.race.tv');
+
 // Единственное содержимое, доступное после нового увольнения.
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('exit-survey', [ExitSurveyController::class, 'show'])->name('exit-survey.show');
@@ -1535,3 +1520,27 @@ Route::middleware(['auth:sanctum', EnsureEmployed::class, 'can:'.Permission::Man
         Route::get('', [App\Http\Controllers\Api\Analytics\ExitSurveyController::class, 'index'])->name('index');
         Route::get('{survey}', [App\Http\Controllers\Api\Analytics\ExitSurveyController::class, 'show'])->name('show');
     });
+
+// Программа рекомендаций: личная история открыта сотруднику, HR-доступ проверяет контроллер.
+Route::middleware(['auth:sanctum', EnsureEmployed::class])->prefix('referrals')->as('referrals.')->group(function (): void {
+    $controller = \App\Http\Controllers\Api\ReferralController::class;
+    Route::get('mine', [$controller, 'mine'])->name('mine');
+    Route::get('options', [$controller, 'options'])->name('options');
+    Route::get('settings', [$controller, 'settings'])->name('settings');
+    Route::put('settings', [$controller, 'saveSettings'])->name('settings.update');
+    Route::get('employees/{user}', [$controller, 'forEmployee'])->name('employee');
+    Route::post('employees/{user}', [$controller, 'register'])->name('register');
+    Route::get('/', [$controller, 'index'])->name('index');
+    Route::put('{referral}/payment', [$controller, 'pay'])->name('pay');
+    Route::post('{referral}/cancellation', [$controller, 'cancel'])->name('cancel');
+});
+
+Route::middleware(['auth:sanctum', EnsureEmployed::class])->prefix('suggestions')->as('suggestions.')->group(function (): void {
+    $controller = \App\Http\Controllers\Api\SuggestionController::class;
+    Route::get('summary', [$controller, 'summary'])->name('summary');
+    Route::get('inbox', [$controller, 'inbox'])->name('inbox');
+    Route::get('/', [$controller, 'index'])->name('index');
+    Route::post('/', [$controller, 'store'])->name('store');
+    Route::get('{suggestion}', [$controller, 'show'])->name('show');
+    Route::post('{suggestion}/review', [$controller, 'review'])->name('review');
+});

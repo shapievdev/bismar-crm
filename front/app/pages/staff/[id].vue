@@ -677,6 +677,7 @@ async function afterChange() {
           </template>
         </div>
       </header>
+      <ReferralsEmployeePanel v-if="canManage && member" :employee-id="member.id" />
 
       <AppSheet :open="rehireEditOpen" title="Повторное трудоустройство" @close="!isBusy && (rehireEditOpen = false)">
         <p>{{ member.name }}</p>

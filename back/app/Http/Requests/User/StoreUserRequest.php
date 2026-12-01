@@ -71,7 +71,8 @@ final class StoreUserRequest extends FormRequest
              * никогда. Необязателен, потому что человека иногда заводят до
              * того, как кадровик оформил приём.
              */
-            'hired_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'hired_at' => ['required_with:referrer_id', 'nullable', 'date', 'before_or_equal:today'],
+            'referrer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->whereNull('dismissed_at')],
             'work_mode' => ['nullable', Rule::enum(WorkMode::class)],
 
             // The administrator sets the first password and passes it on; the

@@ -42,6 +42,10 @@ final readonly class CreateUser
             $this->general->include($user);
             $this->autoAssign->handle($user, auth()->user() ?? $user);
 
+            if ($data->referrerId !== null) {
+                app(\App\Actions\Referrals\RegisterReferral::class)->handle($user, $data->referrerId, auth()->user());
+            }
+
             return $user;
         });
     }

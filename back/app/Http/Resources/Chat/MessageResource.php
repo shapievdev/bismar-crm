@@ -95,7 +95,7 @@ final class MessageResource extends JsonResource
      */
     private function materialCard(): ?array
     {
-        return AchievementCard::render($this->about) ?? MaterialCard::render($this->about);
+        return \App\Support\Chat\SuggestionCard::render($this->about) ?? AchievementCard::render($this->about) ?? MaterialCard::render($this->about);
     }
 
     /**

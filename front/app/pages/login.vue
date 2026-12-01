@@ -87,6 +87,8 @@ async function goAfterLogin() {
       Вход
     </h1>
 
+    <p v-if="route.query.redirect === '/suggestions/new'" class="suggestion-login-note">Войдите, чтобы оставить предложение. После входа сразу откроется форма.</p>
+
     <form class="auth-form" novalidate @submit.prevent="handleSubmit">
       <p v-if="generalError" class="auth-alert" role="alert">
         {{ generalError }}
@@ -148,3 +150,6 @@ async function goAfterLogin() {
     </p>
   </div>
 </template>
+<style scoped>
+.suggestion-login-note { color: var(--color-text-muted); font-size: .9rem; line-height: 1.6; text-align: center; margin: -.25rem 0 1.25rem; }
+</style>

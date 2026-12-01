@@ -17,3 +17,5 @@ Schedule::command('onboarding:remind')->dailyAt('09:00')->timezone(config('onboa
 
 // Напоминание перед встречей: окно задаёт маршрут, точность — четверть часа.
 Schedule::command('onboarding:remind-meetings')->everyMinute()->withoutOverlapping();
+
+Schedule::command('referrals:process')->hourly()->timezone(config('onboarding.timezone'))->withoutOverlapping();

@@ -13,10 +13,18 @@ const {
   updateModule,
   deleteModule,
   addLesson,
-  updateLesson,
+  moveLesson: persistLessonMove,
   deleteLesson,
 } = useLmsApi()
 const { can } = useAuth()
+
+const modules = ref<CourseModule[]>([])
+watch(() => props.modules, value => {
+  modules.value = value.map(module => ({ ...module, lessons: module.lessons?.map(lesson => ({ ...lesson })) ?? [] }))
+}, { immediate: true })
+
+const draggedLessonId = ref<number | null>(null)
+const dropTarget = ref<{ moduleId: number, index: number } | null>(null)
 
 const busy = ref(false)
 const error = ref<string | null>(null)
@@ -126,25 +134,90 @@ async function moveModule(index: number, delta: number) {
   })
 }
 
-async function moveLesson(module: CourseModule, index: number, delta: number) {
-  const lessons = module.lessons ?? []
-  const current = lessons[index]
-  const neighbour = lessons[index + delta]
+async function placeLesson(lessonId: number, moduleId: number, position: number) {
+  if (busy.value) return
 
-  if (!current || !neighbour) {
-    return
-  }
+  const source = modules.value.find(module => module.lessons?.some(lesson => lesson.id === lessonId))
+  const target = modules.value.find(module => module.id === moduleId)
+  const lesson = source?.lessons?.find(item => item.id === lessonId)
+  if (!source || !target || !lesson) return
+  if (source.id === target.id && source.lessons?.indexOf(lesson) === position) return
 
   await run(async () => {
-    await updateLesson(current.id, {
-      title: current.title,
-      position: neighbour.position,
-    })
-    await updateLesson(neighbour.id, {
-      title: neighbour.title,
-      position: current.position,
-    })
+    await persistLessonMove(lessonId, moduleId, position)
+    source.lessons = source.lessons?.filter(item => item.id !== lessonId)
+    const destination = [...(target.lessons ?? [])]
+    destination.splice(position, 0, lesson)
+    target.lessons = destination
+    for (const module of [source, target]) {
+      module.lessons?.forEach((item, index) => { item.position = index })
+    }
   })
+}
+
+async function moveLesson(module: CourseModule, index: number, delta: number) {
+  const lesson = module.lessons?.[index]
+  if (lesson) await placeLesson(lesson.id, module.id, index + delta)
+}
+
+function endDrag() {
+  draggedLessonId.value = null
+  dropTarget.value = null
+}
+
+function startDrag(event: DragEvent, lessonId: number) {
+  if (busy.value || (event.target as HTMLElement).closest('a, button, input')) {
+    event.preventDefault()
+    return
+  }
+  if (!event.dataTransfer) return
+  draggedLessonId.value = lessonId
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', String(lessonId))
+}
+
+function overLesson(event: DragEvent, module: CourseModule, index: number) {
+  if (draggedLessonId.value === null || busy.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  dropTarget.value = { moduleId: module.id, index: index + (event.clientY > rect.top + rect.height / 2 ? 1 : 0) }
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
+
+function leaveModule(event: DragEvent) {
+  const module = event.currentTarget as HTMLElement
+  if (!module.contains(event.relatedTarget as Node | null)) dropTarget.value = null
+}
+
+function overModule(event: DragEvent, module: CourseModule) {
+  if (draggedLessonId.value === null || busy.value) return
+  event.preventDefault()
+  dropTarget.value = { moduleId: module.id, index: module.lessons?.length ?? 0 }
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
+
+async function dropIntoModule(event: DragEvent, module: CourseModule) {
+  overModule(event, module)
+  await dropLesson(event)
+}
+
+async function dropOnLesson(event: DragEvent, module: CourseModule, index: number) {
+  overLesson(event, module, index)
+  await dropLesson(event)
+}
+
+async function dropLesson(event: DragEvent) {
+  if (draggedLessonId.value === null || !dropTarget.value) return
+  event.preventDefault()
+  const lessonId = draggedLessonId.value
+  const { moduleId, index } = dropTarget.value
+  const target = modules.value.find(module => module.id === moduleId)
+  const sourceIndex = target?.lessons?.findIndex(lesson => lesson.id === lessonId) ?? -1
+  // Место вставки считается до удаления перетаскиваемой строки.
+  const position = index - (sourceIndex >= 0 && sourceIndex < index ? 1 : 0)
+  endDrag()
+  await placeLesson(lessonId, moduleId, position)
 }
 </script>
 
@@ -156,6 +229,8 @@ async function moveLesson(module: CourseModule, index: number, delta: number) {
         Добавить модуль
       </button>
     </header>
+
+    <p class="muted tree__hint">Перетаскивайте уроки за ⠿, чтобы менять порядок или переносить их в другой модуль.</p>
 
     <p v-if="error" class="auth-alert" role="alert">
       {{ error }}
@@ -180,7 +255,12 @@ async function moveLesson(module: CourseModule, index: number, delta: number) {
       Модулей пока нет. Начните с первого — уроки добавляются внутрь модуля.
     </p>
 
-    <article v-for="(module, moduleIndex) in modules" :key="module.id" class="module">
+    <article
+      v-for="(module, moduleIndex) in modules" :key="module.id" class="module"
+      @dragover="overModule($event, module)"
+      @dragleave="leaveModule"
+      @drop.stop="dropIntoModule($event, module)"
+    >
       <header class="module__header">
         <div>
           <h3>{{ module.title }}</h3>
@@ -217,8 +297,20 @@ async function moveLesson(module: CourseModule, index: number, delta: number) {
       </header>
 
       <ol class="lessons">
-        <li v-for="(lesson, lessonIndex) in module.lessons ?? []" :key="lesson.id" class="lesson">
-          <NuxtLink :to="`/lms/${courseSlug}/lessons/${lesson.id}/edit`" class="lesson__title">
+        <li
+          v-for="(lesson, lessonIndex) in module.lessons ?? []" :key="lesson.id" class="lesson"
+          :class="{
+            'lesson--dragging': draggedLessonId === lesson.id,
+            'lesson--drop-before': dropTarget?.moduleId === module.id && dropTarget.index === lessonIndex,
+          }"
+          :draggable="!busy"
+          @dragstart="startDrag($event, lesson.id)"
+          @dragend="endDrag"
+          @dragover="overLesson($event, module, lessonIndex)"
+          @drop.stop="dropOnLesson($event, module, lessonIndex)"
+        >
+          <span class="lesson__grip" title="Перетащить урок" aria-hidden="true" :draggable="!busy">⠿</span>
+          <NuxtLink :to="`/lms/${courseSlug}/lessons/${lesson.id}/edit`" class="lesson__title" :draggable="false">
             {{ lesson.title }}
           </NuxtLink>
 
@@ -250,6 +342,14 @@ async function moveLesson(module: CourseModule, index: number, delta: number) {
               Удалить
             </button>
           </div>
+        </li>
+        <li
+          class="lesson-drop-end"
+          :class="{ 'lesson-drop-end--active': dropTarget?.moduleId === module.id && dropTarget.index === (module.lessons?.length ?? 0) }"
+          :hidden="!!module.lessons?.length && draggedLessonId === null"
+          @dragover.stop="overModule($event, module)"
+        >
+          {{ module.lessons?.length ? 'Переместить в конец модуля' : 'Перетащите урок сюда' }}
         </li>
       </ol>
 
@@ -283,6 +383,39 @@ async function moveLesson(module: CourseModule, index: number, delta: number) {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.tree__hint {
+  margin-bottom: 1rem;
+}
+
+.lesson__grip {
+  color: var(--color-text-muted);
+  cursor: grab;
+  padding: 0.25rem;
+  user-select: none;
+}
+
+.lesson--dragging {
+  opacity: 0.4;
+}
+
+.lesson--drop-before {
+  box-shadow: 0 -2px 0 var(--color-accent);
+}
+
+.lesson-drop-end {
+  padding: 0.6rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.lesson-drop-end--active {
+  border-color: var(--color-accent);
+  box-shadow: 0 -2px 0 var(--color-accent);
 }
 
 .tree__header h2 {

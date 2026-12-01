@@ -238,6 +238,11 @@ export function useLmsApi() {
     deleteLesson: (lessonId: number | string) =>
       $api(`/api/lms/lessons/${lessonId}`, { method: 'DELETE' }),
 
+    moveLesson: (lessonId: number, moduleId: number, position: number) =>
+      $api(`/api/lms/lessons/${lessonId}/position`, {
+        method: 'PUT', body: { module_id: moduleId, position },
+      }),
+
     uploadAttachment: (
       lessonId: number | string,
       file: File,

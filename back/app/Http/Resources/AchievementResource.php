@@ -34,6 +34,7 @@ final class AchievementResource extends JsonResource
 
             // Спрятанное: из выбора ушло, в чужих профилях осталось.
             'is_hidden' => $this->deleted_at !== null,
+            'deletion_blocked' => $this->referralDeletionBlocked(),
 
             // Сколько людей его носит: прежде чем прятать «Первый выход в
             // зал», администратор вправе знать, что он у сорока человек.

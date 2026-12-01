@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\Lms;
 
 use App\Actions\Lms\CancelApproval;
 use App\Actions\Lms\CompleteLesson;
+use App\Actions\Lms\MoveLesson;
 use App\Actions\Lms\SubmitForApproval;
 use App\Http\Controllers\Concerns\SendsForApproval;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Lms\MoveLessonRequest;
 use App\Http\Requests\Lms\StoreLessonRequest;
 use App\Http\Requests\Lms\StoreModuleRequest;
 use App\Http\Requests\Lms\SubmitForApprovalRequest;
@@ -180,6 +182,13 @@ final class CourseStructureController extends Controller
         $lesson->delete();
 
         $this->refreshProgressFor($course);
+
+        return response()->noContent();
+    }
+
+    public function moveLesson(MoveLessonRequest $request, Lesson $lesson, MoveLesson $move): Response
+    {
+        $move->handle($lesson, (int) $request->validated('module_id'), (int) $request->validated('position'));
 
         return response()->noContent();
     }

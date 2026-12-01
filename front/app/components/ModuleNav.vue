@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { can, isAdmin, isSuperAdmin } = useAuth()
+const { user, can, isAdmin, isSuperAdmin } = useAuth()
 const route = useRoute()
 
 /*
@@ -198,13 +198,6 @@ const links = computed<NavLink[]>(() => {
       { to: '/analytics/departments', label: 'Отделы', visible: can('analytics.view') },
       // Та же гонка, повёрнутая к залу: проценты плана и места, а не рубли.
       { to: '/analytics/race', label: 'Битва', visible: can('analytics.view') },
-      /*
-       * Последним, и это не задвинутость: остальные вкладки отвечают на
-       * заранее известные вопросы, а эта — на незаданный. Человек идёт сюда,
-       * когда нужного разреза на других вкладках не нашлось, и искать её он
-       * будет в конце списка, а не вместо продаж.
-       */
-      { to: '/analytics/ai', label: 'ИИ-аналитик', visible: can('analytics.view') },
     ].filter(link => link.visible)
   }
 
@@ -277,6 +270,7 @@ const links = computed<NavLink[]>(() => {
         visible: can('users.view'),
         matches: (p: string) => p === '/staff' || /^\/staff\/(new|\d+)/.test(p),
       },
+      { to: '/staff/referrals', label: 'Приведи друга', visible: !!user.value?.can_manage_referrals || can('referrals.configure') },
       // Группы открыты всем, как и структура: без названия группы не выбрать
       // адресата новости тому, кто её ведёт, а права на людей у него может и
       // не быть.

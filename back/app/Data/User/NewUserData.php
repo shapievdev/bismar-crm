@@ -25,6 +25,7 @@ final readonly class NewUserData
         public ?string $hiredAt,
         public ?string $workMode,
         public string $password,
+        public ?int $referrerId = null,
     ) {}
 
     /**
@@ -42,6 +43,7 @@ final readonly class NewUserData
             hiredAt: $validated['hired_at'] ?? null,
             workMode: $validated['work_mode'] ?? null,
             password: $validated['password'],
+            referrerId: isset($validated['referrer_id']) ? (int) $validated['referrer_id'] : null,
         );
     }
 }

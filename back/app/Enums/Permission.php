@@ -82,6 +82,7 @@ enum Permission: string
      * увидит её же в разрезе менеджеров — прятать от него вкладку смысла нет.
      */
     case ViewAnalytics = 'analytics.view';
+    case ViewTvBoard = 'analytics.tv.view';
 
     /**
      * Аналитика штата: движение персонала, стаж, текучесть.
@@ -153,6 +154,9 @@ enum Permission: string
      * закрытым шагом, и выдаёт его пересчёт маршрута, а не человек.
      */
     case ManageAchievements = 'achievements.manage';
+    case ManageReferrals = 'referrals.manage';
+    case ConfigureReferrals = 'referrals.configure';
+    case ReviewSuggestions = 'suggestions.review';
 
     /**
      * Human-readable label for permission management screens.
@@ -190,6 +194,7 @@ enum Permission: string
             self::ViewUsers => 'Просмотр пользователей',
             self::ManageUsers => 'Управление пользователями',
             self::ViewAnalytics => 'Просмотр аналитики',
+            self::ViewTvBoard => 'Просмотр ТВ-экрана без денежных сумм',
             self::ViewStaffReport => 'Аналитика штата по своим подразделениям',
             self::ViewWholeStaffReport => 'Аналитика штата по всей компании',
             self::ManageStaffTags => 'Ведение тегов сотрудников',
@@ -197,6 +202,9 @@ enum Permission: string
             self::ManageExams => 'Ведение экзаменов',
             self::ManageOnboarding => 'Ведение адаптации',
             self::ManageAchievements => 'Ведение достижений',
+            self::ManageReferrals => 'Оформление премий за рекомендации',
+            self::ConfigureReferrals => 'Настройка программы рекомендаций',
+            self::ReviewSuggestions => 'Просмотр предложений сотрудников и ответы',
         };
     }
 
@@ -229,6 +237,8 @@ enum Permission: string
             'exams' => 'Экзамены',
             'onboarding' => 'Адаптация',
             'achievements' => 'Достижения',
+            'referrals' => 'Приведи друга',
+            'suggestions' => 'Предложения сотрудников',
             default => $this->group(),
         };
     }

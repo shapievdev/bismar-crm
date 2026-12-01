@@ -104,7 +104,12 @@ final class AchievementController extends Controller
      */
     public function destroy(Achievement $achievement): Response
     {
-        $achievement->delete();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($achievement): void {
+            // Тот же порядок блокировок, что при настройке и регистрации программы.
+            \App\Models\ReferralProgram::whereKey(1)->lockForUpdate()->firstOrFail();
+            $locked = Achievement::whereKey($achievement->id)->lockForUpdate()->firstOrFail();
+            $locked->delete();
+        });
 
         return response()->noContent();
     }

@@ -88,6 +88,7 @@ final class CreateStaff extends BismarTool
             'job_title' => $schema->string()->description('Должность — строка, а не справочник. Так, как её называют в компании.'),
             'hired_at' => $schema->string()
                 ->description('День приёма, ГГГГ-ММ-ДД. Не в будущем. Без него человек не попадёт ни в стаж, ни в текучесть, так что лучше спросить.'),
+            'referrer_id' => $schema->integer()->description('Номер работающего сотрудника, который привёл новичка. При указании обязательна дата приёма hired_at.'),
             'work_mode' => $schema->string()
                 ->enum(WorkMode::class)
                 ->description('Режим работы: shift — смена в зале, office — офис.'),

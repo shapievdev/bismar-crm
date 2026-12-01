@@ -23,6 +23,7 @@ export interface StaffTag {
 }
 
 export interface User {
+  can_manage_referrals?: boolean
   id: number
   /**
    * Имя того, кто сидит за экраном на самом деле.
@@ -118,6 +119,7 @@ export interface AccessPayload {
 }
 
 export interface NewUserPayload {
+  referrer_id?: number | null
   last_name: string
   first_name: string
   middle_name: string | null

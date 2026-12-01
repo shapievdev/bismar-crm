@@ -434,6 +434,8 @@ const groups = computed(() => [
       не про то, что он может поменять, — и место им рядом с именем, а не в
       ряду форм.
     -->
+    <ReferralsSummary />
+
     <section class="achievements card card--raised">
       <h2 class="achievements__caption">
         Достижения

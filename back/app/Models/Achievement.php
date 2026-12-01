@@ -30,6 +30,23 @@ class Achievement extends Model
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::deleting(function (self $achievement): void {
+            if ($achievement->referralDeletionBlocked()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'achievement' => 'Достижение используется в программе рекомендаций. Сначала замените его в настройках и дождитесь завершения ожидающих рекомендаций.',
+                ]);
+            }
+        });
+    }
+
+    public function referralDeletionBlocked(): bool
+    {
+        return ReferralProgram::where('achievement_id', $this->id)->exists()
+            || EmployeeReferral::where('achievement_id', $this->id)->where('status', 'waiting')->exists();
+    }
+
     private const DISK = 's3';
 
     /**

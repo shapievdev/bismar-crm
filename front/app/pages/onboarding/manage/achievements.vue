@@ -457,8 +457,8 @@ function ownersLabel(count: number): string {
               Убрать картинку
             </button>
 
-            <button type="button" class="button-danger" @click="hide(item)">
-              Спрятать
+            <button type="button" class="button-danger" :disabled="item.deletion_blocked" :title="item.deletion_blocked ? 'Используется в программе рекомендаций' : undefined" @click="hide(item)">
+              {{ item.deletion_blocked ? 'Используется в рекомендациях' : 'Спрятать' }}
             </button>
           </template>
 

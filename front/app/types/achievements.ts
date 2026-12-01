@@ -19,6 +19,7 @@ export interface Achievement extends AchievementBadge {
   position: number
   /** Спрятано: из выбора ушло, в чужих профилях осталось. */
   is_hidden: boolean
+  deletion_blocked?: boolean
   people_count?: number
   author?: { id: number, name: string } | null
 }

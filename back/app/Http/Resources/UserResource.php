@@ -25,7 +25,8 @@ final class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         if ($request->user()?->is($this->resource) && $this->isDismissed()) {
-            return ['id' => $this->id, 'name' => $this->name, 'level' => 'user',
+            return ['can_manage_referrals' => $this->when($request->user()?->is($this->resource), fn () => \App\Support\Referrals\ReferralAccess::manages($this->resource)),
+            'id' => $this->id, 'name' => $this->name, 'level' => 'user',
                 'permissions' => [], 'own_permissions' => [], 'dismissed_at' => $this->dismissed_at?->toIso8601String(),
                 'exit_survey_pending' => $this->pendingExitSurvey() !== null];
         }

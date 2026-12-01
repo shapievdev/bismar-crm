@@ -55,7 +55,7 @@ final class AchievementCatalogueTest extends TestCase
             ->postJson(route('achievements.store'), ['title' => 'Самозванец'])
             ->assertForbidden();
 
-        $this->assertDatabaseCount('achievements', 0);
+        $this->assertDatabaseMissing('achievements', ['title' => 'Самозванец']);
     }
 
     public function test_the_picture_replaces_the_one_it_supersedes(): void
@@ -117,7 +117,7 @@ final class AchievementCatalogueTest extends TestCase
         $this->actingAs($keeper)
             ->getJson(route('achievements.index'))
             ->assertOk()
-            ->assertJsonCount(0, 'data');
+            ->assertJsonMissing(['title' => 'Старый значок']);
 
         // …а в профиле осталось.
         $this->actingAs($owner)

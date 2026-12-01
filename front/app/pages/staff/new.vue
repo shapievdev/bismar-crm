@@ -8,6 +8,10 @@ useHead({ title: 'Новый сотрудник' })
 
 const { createUser } = useAdminApi()
 const router = useRouter()
+const { options: fetchReferralOptions } = useReferralsApi()
+const { data: referralOptions } = await useAsyncData('referral.options', fetchReferralOptions)
+const referrerId = ref('')
+const referrers = computed(() => [{ value: '', label: 'Никто / не указан' }, ...(referralOptions.value?.data.people ?? []).map(person => ({ value: String(person.id), label: person.name }))])
 
 const draft = ref<StaffAccountDraft>({
   last_name: '',
@@ -53,6 +57,7 @@ async function save() {
       work_mode: draft.value.work_mode || null,
 
       password: draft.value.password,
+      referrer_id: referrerId.value ? Number(referrerId.value) : null,
     })
 
     await router.push(`/staff/${data.id}`)
@@ -96,6 +101,13 @@ async function save() {
 
     <form class="card panel" novalidate @submit.prevent="save">
       <StaffAccountFields v-model="draft" mode="create" :errors="errors" />
+
+      <div v-if="referralOptions?.data.enabled" class="field">
+        <label class="field-label">Кто привёл сотрудника</label>
+        <UiSelect v-model="referrerId" :options="referrers" searchable />
+        <p class="muted">Укажите сотрудника, который порекомендовал новичка. Для отсчёта срока заполните дату приёма.</p>
+        <p v-if="errors.referrer_id" class="field-error">{{ errors.referrer_id[0] }}</p>
+      </div>
 
       <div class="panel__actions">
         <button type="submit" class="button-primary" :disabled="isSaving">

@@ -65,7 +65,7 @@ export type MaterialAboutKind = 'course' | 'lesson' | 'document' | 'handbook'
 
 export interface MessageAbout {
   /** Пятый вид — достижение: он приходит не от человека, а из уведомлений. */
-  kind: MaterialAboutKind | 'achievement'
+  kind: MaterialAboutKind | 'achievement' | 'suggestion'
   /** «Курс», «Урок», «Документ», «Справочник», «Достижение». */
   kind_label: string
   title: string

@@ -44,51 +44,43 @@ function day(value: string | null): string {
       </NuxtLink>
     </header>
 
-    <p v-if="error" class="alert alert--danger" role="alert">
-      Не удалось загрузить новости.
-    </p>
+    <div class="tiles">
+      <SuggestionsEntryCard />
+      <p v-if="error" class="alert alert--danger" role="alert">Не удалось загрузить новости.</p>
+      <template v-else-if="pending">
+        <div v-for="n in 3" :key="n" class="card item"><div class="skeleton skeleton-line" /></div>
+      </template>
+      <UiEmptyState v-else-if="!news.length" title="Новостей пока нет" description="Когда что-то важное появится, оно будет здесь." />
+      <template v-else>
+        <NuxtLink
+          v-for="item in news"
+          :key="item.id"
+          :to="`/news/${item.slug}`"
+          class="card item"
+          :class="{ 'item--unread': item.awaits_acknowledgement }"
+        >
+          <div class="item__head">
+            <span v-if="item.is_pinned" class="badge" title="Закреплена">Закреплена</span>
+            <span v-if="item.awaits_acknowledgement" class="badge badge--warning">
+              Нужно ознакомиться
+            </span>
+            <span v-else-if="item.is_acknowledged" class="badge badge--success">Ознакомлен</span>
+            <span class="faint item__date">{{ day(item.published_at) }}</span>
+          </div>
 
-    <div v-else-if="pending" class="tiles">
-      <div v-for="n in 3" :key="n" class="card item">
-        <div class="skeleton skeleton-line" />
-      </div>
-    </div>
+          <h2 class="item__title">
+            {{ item.title }}
+          </h2>
 
-    <UiEmptyState
-      v-else-if="!news.length"
-      title="Новостей пока нет"
-      description="Когда что-то важное появится, оно будет здесь."
-    />
+          <p v-if="item.excerpt" class="item__excerpt">
+            {{ item.excerpt }}
+          </p>
 
-    <div v-else class="tiles">
-      <NuxtLink
-        v-for="item in news"
-        :key="item.id"
-        :to="`/news/${item.slug}`"
-        class="card item"
-        :class="{ 'item--unread': item.awaits_acknowledgement }"
-      >
-        <div class="item__head">
-          <span v-if="item.is_pinned" class="badge" title="Закреплена">Закреплена</span>
-          <span v-if="item.awaits_acknowledgement" class="badge badge--warning">
-            Нужно ознакомиться
-          </span>
-          <span v-else-if="item.is_acknowledged" class="badge badge--success">Ознакомлен</span>
-          <span class="faint item__date">{{ day(item.published_at) }}</span>
-        </div>
-
-        <h2 class="item__title">
-          {{ item.title }}
-        </h2>
-
-        <p v-if="item.excerpt" class="item__excerpt">
-          {{ item.excerpt }}
-        </p>
-
-        <!-- Автор прижат к низу плитки: в ряду разной высоты подписи иначе
-             оказываются на разных уровнях и ряд читается рвано. -->
-        <span v-if="item.author" class="faint item__author">{{ item.author.name }}</span>
-      </NuxtLink>
+          <!-- Автор прижат к низу плитки: в ряду разной высоты подписи иначе
+               оказываются на разных уровнях и ряд читается рвано. -->
+          <span v-if="item.author" class="faint item__author">{{ item.author.name }}</span>
+        </NuxtLink>
+      </template>
     </div>
 
     <p v-if="news.length" class="more">
@@ -118,6 +110,8 @@ function day(value: string | null): string {
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
   gap: 0.9rem;
 }
 
@@ -125,8 +119,7 @@ function day(value: string | null): string {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  /* Во всю высоту ячейки: соседи по ряду выравниваются друг по другу. */
-  height: 100%;
+  min-height: 8rem;
   padding: 1.1rem 1.25rem;
   color: inherit;
   text-decoration: none;
@@ -146,6 +139,7 @@ function day(value: string | null): string {
 .item__head {
   display: flex;
   align-items: center;
+  min-height: 1.75rem;
   gap: 0.5rem;
 }
 
@@ -201,5 +195,9 @@ function day(value: string | null): string {
 
 @media (prefers-reduced-motion: reduce) {
   .item { transition: none; }
+}
+
+@media (max-width: 40rem) {
+  .tiles { grid-auto-rows: auto; }
 }
 </style>
