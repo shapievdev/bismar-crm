@@ -517,7 +517,7 @@ async function uploadInline(file: File, options: UploadOptions, label: string): 
       :quiz="version.quiz ?? null"
       :errors="quizErrors"
       :is-submitting="isSavingQuiz"
-      :fixed-passing-score="100"
+      :default-passing-score="100"
       @save="persistQuiz"
       @remove="dropQuiz"
     />

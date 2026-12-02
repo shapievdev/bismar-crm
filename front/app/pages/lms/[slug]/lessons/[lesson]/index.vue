@@ -670,7 +670,7 @@ function formatSize(bytes: number): string {
                 урок зачтётся после его ответа, а не сразу.
               </template>
               <template v-else>
-                Урок зачтётся, когда все ответы будут верными.
+                Для зачёта урока нужно набрать не меньше {{ body.quiz.passing_score }}%.
               </template>
               <template v-if="attemptsLeft !== null">
                 Осталось попыток: {{ attemptsLeft }}.

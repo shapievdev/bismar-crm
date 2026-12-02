@@ -13,6 +13,16 @@ use Illuminate\Validation\Validator;
 
 final class SaveQuizRequest extends FormRequest
 {
+    public function messages(): array
+    {
+        return [
+            'passing_score.required' => 'Укажите проходной процент.',
+            'passing_score.integer' => 'Проходной процент должен быть целым числом.',
+            'passing_score.min' => 'Проходной процент должен быть от 1 до 100.',
+            'passing_score.max' => 'Проходной процент должен быть от 1 до 100.',
+        ];
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

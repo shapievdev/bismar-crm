@@ -32,8 +32,7 @@ final class QuizFactory extends Factory
             'quizzable_id' => Lesson::factory(),
             'title' => 'Проверка знаний',
             'description' => null,
-            // Планка теста при уроке — правило, а не настройка автора: урок
-            // зачитывается при всех верных ответах.
+            // Сохраняем строгий порог по умолчанию; автор может выбрать другой.
             'passing_score' => Quiz::PASSING_SCORE,
             'max_attempts' => null,
         ];

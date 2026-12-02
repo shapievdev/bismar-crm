@@ -186,8 +186,7 @@ async function remove() {
 
 /**
  * Есть проверка — значит ознакомление засчитывается сдачей, а не нажатием
- * кнопки. Конструктор тот же, что у теста урока; планку он не спрашивает —
- * зачитывается всё при всех верных ответах.
+ * кнопки. Конструктор тот же, что у теста урока; проходной процент задаёт автор.
  */
 const quizErrors = ref<ValidationErrors>({})
 const isSavingQuiz = ref(false)
@@ -760,7 +759,7 @@ function moveQuestion(document: RegulationLink, delta: number) {
           <p class="faint">
             Пока её нет, сотрудник отмечает ознакомление кнопкой. С проверкой
             кнопки не будет: {{ copy.materialLabel.toLowerCase() }} зачтётся,
-            когда он ответит верно на все вопросы.
+            когда он наберёт проходной процент, заданный в тесте.
           </p>
         </div>
 
@@ -792,7 +791,7 @@ function moveQuestion(document: RegulationLink, delta: number) {
       :quiz="regulation.quiz ?? null"
       :errors="quizErrors"
       :is-submitting="isSavingQuiz"
-      :fixed-passing-score="100"
+      :default-passing-score="100"
       @save="persistQuiz"
       @remove="dropQuiz"
     />

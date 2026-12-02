@@ -44,7 +44,7 @@ export interface MaterialCopy {
   acknowledgeHint: string
   quizPassedNote: string
   quizFailedNote: string
-  quizRule: (examiner: string | null) => string
+  quizRule: (examiner: string | null, passingScore: number) => string
   emptyCatalogue: string
 }
 
@@ -91,8 +91,8 @@ const COPY: Record<MaterialSection, MaterialCopy> = {
     acknowledgeHint: 'Отметьтесь, когда прочтёте: по этой отметке видно, что правило до вас дошло.',
     quizPassedNote: 'Документ отмечен как прочитанный.',
     quizFailedNote: 'Перечитайте документ и попробуйте снова.',
-    quizRule: examiner => examiner === null
-      ? 'Документ зачтётся, когда все ответы будут верными.'
+    quizRule: (examiner, passingScore) => examiner === null
+      ? `Для зачёта документа нужно набрать не меньше ${passingScore}%.`
       : `Работу читает ${examiner}: документ зачтётся после его ответа.`,
     emptyCatalogue: 'Документов пока нет.',
   },
@@ -123,8 +123,8 @@ const COPY: Record<MaterialSection, MaterialCopy> = {
     acknowledgeHint: 'Отметьтесь, когда прочтёте: по этой отметке видно, что справка до вас дошла.',
     quizPassedNote: 'Справочник отмечен как прочитанный.',
     quizFailedNote: 'Перечитайте справочник и попробуйте снова.',
-    quizRule: examiner => examiner === null
-      ? 'Справочник зачтётся, когда все ответы будут верными.'
+    quizRule: (examiner, passingScore) => examiner === null
+      ? `Для зачёта справочника нужно набрать не меньше ${passingScore}%.`
       : `Работу читает ${examiner}: справочник зачтётся после его ответа.`,
     emptyCatalogue: 'Справочников пока нет.',
   },

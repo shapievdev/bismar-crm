@@ -8,15 +8,8 @@ const props = defineProps<{
   defaultMaxAttempts?: number
   errors: ValidationErrors
   isSubmitting: boolean
-  /**
-   * Проходной балл, заданный правилом, а не автором.
-   *
-   * У теста при уроке он равен ста процентам: урок зачитывается, когда все
-   * ответы верны, — и поле в форме обещало бы выбор, которого нет. У проверки
-   * при новости планку по-прежнему ставит автор: там тест подтверждает
-   * ознакомление, а не зачитывает урок.
-   */
-  fixedPassingScore?: number | null
+  /** Начальная планка нового теста; сохранённый порог всегда берётся из теста. */
+  defaultPassingScore?: number
   /**
    * Чем сдача оборачивается — словами места, где тест стоит. Урок говорит о
    * зачёте урока, экзамен — о своём; редактор один, а последствия разные.
@@ -109,7 +102,7 @@ function draftFrom(quiz: Quiz | null): QuizPayload {
     return {
       title: 'Проверка знаний',
       description: null,
-      passing_score: props.fixedPassingScore ?? 70,
+      passing_score: props.defaultPassingScore ?? 70,
       max_attempts: props.defaultMaxAttempts ?? null,
       kind: 'standard',
       examiner_id: null,
@@ -120,7 +113,7 @@ function draftFrom(quiz: Quiz | null): QuizPayload {
   return {
     title: quiz.title,
     description: quiz.description,
-    passing_score: props.fixedPassingScore ?? quiz.passing_score,
+    passing_score: quiz.passing_score,
     max_attempts: quiz.max_attempts,
     kind: quiz.kind ?? 'standard',
     examiner_id: quiz.examiner?.id ?? null,
@@ -331,11 +324,6 @@ function onKindChange() {
       {{ note ?? 'Урок с тестом нельзя отметить пройденным — его засчитывает только сдача.' }}
     </p>
 
-    <p v-if="fixedPassingScore != null" class="rule">
-      Тест зачитывает урок: он считается пройденным, когда сотрудник ответил
-      верно на все вопросы. Проходной балл поэтому не настраивается.
-    </p>
-
     <!-- Вид теста стоит первым: от него зависит и что можно спросить, и кто
          будет отвечать за приговор. -->
     <fieldset class="kind">
@@ -424,9 +412,9 @@ function onKindChange() {
         </p>
       </div>
 
-      <div v-if="fixedPassingScore == null" class="field field--narrow">
-        <label for="quiz-score">Проходной балл, %</label>
-        <input id="quiz-score" v-model.number="draft.passing_score" type="number" min="1" max="100">
+      <div class="field field--narrow field--score">
+        <label for="quiz-score">Проходной процент, %</label>
+        <input id="quiz-score" v-model.number="draft.passing_score" type="number" min="1" max="100" step="1" required aria-describedby="quiz-score-hint">
         <p v-if="errorFor('passing_score')" class="field__error">
           {{ errorFor('passing_score') }}
         </p>
@@ -444,6 +432,8 @@ function onKindChange() {
         >
       </div>
     </div>
+
+    <p id="quiz-score-hint" class="muted">Минимальная доля набранных баллов. При одинаковом весе вопросов 80% — это 8 верных ответов из 10.</p>
 
     <article v-for="(question, questionIndex) in draft.questions" :key="questionIndex" class="question">
       <header class="question__header">
@@ -679,13 +669,6 @@ function onKindChange() {
   font-size: 0.82rem;
 }
 
-/* Правило, а не настройка: сказать о нём надо там, где ищут поле. */
-.rule {
-  margin: 0 0 0.9rem;
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-}
-
 .quiz-builder {
   max-width: 46rem;
   margin-top: 2.5rem;
@@ -728,6 +711,11 @@ function onKindChange() {
 .field--narrow {
   flex: 0 0 9rem;
   min-width: 9rem;
+}
+
+.field--score {
+  flex-basis: 11rem;
+  min-width: 11rem;
 }
 
 .field label {

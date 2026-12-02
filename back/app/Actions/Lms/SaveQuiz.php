@@ -66,8 +66,9 @@ final readonly class SaveQuiz
         [$kind, $examiner] = $this->reviewerOf($existing, $attributes);
 
         $stranded = $this->waitingWork($existing, $kind);
+        $passingScore = $attributes['passing_score'] ?? $existing?->passing_score ?? Quiz::PASSING_SCORE;
 
-        $quiz = DB::transaction(function () use ($owner, $attributes, $kind, $examiner, $stranded): Quiz {
+        $quiz = DB::transaction(function () use ($owner, $attributes, $kind, $examiner, $stranded, $passingScore): Quiz {
             $quiz = Quiz::updateOrCreate(
                 [
                     // Вид и номер вместе: урок №3 и документ №3 — разные вещи.
@@ -77,16 +78,9 @@ final readonly class SaveQuiz
                 [
                     'title' => $attributes['title'],
                     'description' => $attributes['description'] ?? null,
-                    // Планку материала ставит правило, а не присланное: урок
-                    // зачитывается при всех верных ответах, и подделать это
-                    // запросом нельзя. Экзамену и тесту этапа адаптации планку
-                    // выбирает автор: сто на сорока вопросах — не проверка
-                    // знаний, а лотерея опечаток.
-                    'passing_score' => $owner instanceof Exam
-                        || $owner instanceof OnboardingStage
-                        || $owner instanceof OnboardingJourneyStage
-                        ? $attributes['passing_score'] ?? Quiz::PASSING_SCORE
-                        : Quiz::PASSING_SCORE,
+                    // Проходной процент выбирает автор для каждого теста.
+                    // При внутренней правке без этого поля сохраняется прежний порог.
+                    'passing_score' => $passingScore,
                     'max_attempts' => array_key_exists('max_attempts', $attributes)
                         ? $attributes['max_attempts']
                         : (($owner instanceof OnboardingStage || $owner instanceof OnboardingJourneyStage) ? 2 : null),

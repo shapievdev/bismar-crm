@@ -191,8 +191,7 @@ final readonly class CompleteLesson
      * A lesson carrying a quiz is completed by passing it, never by simply
      * clicking "done" — otherwise the test could be skipped entirely.
      *
-     * Сдать — значит ответить верно на все вопросы: планка теста при уроке
-     * равна ста процентам, см. Quiz::PASSING_SCORE.
+     * Зачёт выдаётся по проходному проценту, выбранному автором теста.
      *
      * Спрашивается тест того текста, который человеку предназначен: у версии он
      * свой, и требовать сдачи общего значило бы спросить с розницы по бланку
@@ -217,7 +216,7 @@ final readonly class CompleteLesson
 
         if (! $passed) {
             throw new ConflictException(
-                'Урок содержит тест — он зачтётся, когда все ответы будут верными.',
+                'Урок содержит тест — для зачёта нужно набрать не меньше '.$required->quiz->passing_score.'%.',
             );
         }
     }

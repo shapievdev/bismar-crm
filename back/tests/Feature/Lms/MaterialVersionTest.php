@@ -398,7 +398,7 @@ final class MaterialVersionTest extends TestCase
         $this->actingAs($this->author())
             ->putJson(route('lms.documents.versions.quiz.save', [$document, $version]), [
                 'title' => 'Проверка для розницы',
-                'passing_score' => 100,
+                'passing_score' => 80,
                 'questions' => [[
                     'text' => 'Как считается надбавка?',
                     'type' => QuestionType::Single->value,
@@ -409,7 +409,7 @@ final class MaterialVersionTest extends TestCase
                     ],
                 ]],
             ])
-            ->assertCreated();
+            ->assertCreated()->assertJsonPath('data.passing_score', 80);
 
         $quiz = Quiz::query()->sole();
 

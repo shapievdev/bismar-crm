@@ -169,9 +169,7 @@ final class QuizTest extends TestCase
         $this->actingAs($author)
             ->putJson(route('lms.quiz.save', $lesson), $payload)
             ->assertCreated()
-            // Планку ставит правило, а не автор: тест при уроке зачитывается
-            // при всех верных ответах, и присланные 80 не понижают её.
-            ->assertJsonPath('data.passing_score', Quiz::PASSING_SCORE)
+            ->assertJsonPath('data.passing_score', 80)
             ->assertJsonCount(1, 'data.questions');
 
         // Saving again replaces the quiz rather than stacking a second copy.
@@ -376,6 +374,67 @@ final class QuizTest extends TestCase
                 ]],
             ])
             ->assertForbidden();
+    }
+
+    public function test_configured_percentage_passes_at_the_threshold_and_above_but_not_below(): void
+    {
+        [$course, $lesson, $quiz] = $this->courseWithQuiz(questions: 5);
+        $this->actingAs($this->author())->putJson(route('lms.quiz.save', $lesson), $this->quizPayload($quiz, 80))
+            ->assertOk()->assertJsonPath('data.passing_score', 80);
+
+        foreach ([0 => [100, true], 1 => [80, true], 2 => [60, false]] as $wrong => [$score, $passed]) {
+            $learner = $this->learner();
+            $answers = $this->correctAnswers($quiz);
+            foreach ($quiz->questions->take($wrong) as $question) {
+                $answers[$question->id] = [$question->options->firstWhere('is_correct', false)->id];
+            }
+            $this->actingAs($learner)->postJson(route('lms.quiz.submit', $lesson), ['answers' => $answers])
+                ->assertCreated()->assertJsonPath('data.score', $score)->assertJsonPath('data.passed', $passed);
+            $enrollment = Enrollment::where('user_id', $learner->id)->where('course_id', $course->id)->firstOrFail();
+            $this->assertSame($passed ? 1 : 0, $enrollment->completions()->count());
+        }
+    }
+
+    public function test_passing_percentage_must_be_an_integer_between_one_and_one_hundred(): void
+    {
+        [, $lesson, $quiz] = $this->courseWithQuiz();
+        $this->actingAs($this->author());
+        foreach ([0, -1, 101, 80.5] as $invalid) {
+            $this->putJson(route('lms.quiz.save', $lesson), [
+                ...$this->quizPayload($quiz, 80), 'passing_score' => $invalid,
+            ])->assertUnprocessable()->assertJsonValidationErrors('passing_score');
+        }
+        $this->assertSame(100, $quiz->fresh()->passing_score);
+    }
+
+    public function test_changing_the_threshold_applies_to_new_attempts_and_keeps_old_results(): void
+    {
+        [, $lesson, $quiz] = $this->courseWithQuiz(questions: 5);
+        $author = $this->author();
+        $this->actingAs($author)->putJson(route('lms.quiz.save', $lesson), $this->quizPayload($quiz, 80))->assertOk();
+        $answers = $this->correctAnswers($quiz);
+        foreach ($quiz->questions->take(2) as $question) {
+            $answers[$question->id] = [$question->options->firstWhere('is_correct', false)->id];
+        }
+        $failed = $this->actingAs($this->learner())->postJson(route('lms.quiz.submit', $lesson), ['answers' => $answers])
+            ->assertCreated()->assertJsonPath('data.score', 60)->assertJsonPath('data.passed', false)->json('data.id');
+        $this->actingAs($author)->putJson(route('lms.quiz.save', $lesson), $this->quizPayload($quiz, 60))
+            ->assertOk()->assertJsonPath('data.passing_score', 60);
+        $this->assertDatabaseHas('quiz_attempts', ['id' => $failed, 'score' => 60, 'passed' => false]);
+        $this->actingAs($this->learner())->postJson(route('lms.quiz.submit', $lesson), ['answers' => $answers])
+            ->assertCreated()->assertJsonPath('data.score', 60)->assertJsonPath('data.passed', true);
+    }
+
+    private function quizPayload(Quiz $quiz, int $passingScore): array
+    {
+        return ['title' => $quiz->title, 'passing_score' => $passingScore,
+            'questions' => $quiz->questions->map(fn ($question) => [
+                'id' => $question->id, 'text' => $question->text, 'type' => $question->type->value, 'points' => $question->points,
+                'options' => $question->options->map(fn ($option) => [
+                    'id' => $option->id, 'text' => $option->text, 'is_correct' => $option->is_correct,
+                ])->all(),
+            ])->all(),
+        ];
     }
 
     /**

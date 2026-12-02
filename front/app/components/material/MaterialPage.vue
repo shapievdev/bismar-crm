@@ -524,7 +524,7 @@ async function sendSurvey(answers: Record<number, SurveyAnswer>) {
             :result="outcome"
             :rule="copy.quizRule(quiz.kind === 'attestation'
               ? quiz.examiner?.name ?? 'назначенный проверяющий'
-              : null)"
+              : null, quiz.passing_score)"
             :passed-note="copy.quizPassedNote"
             :failed-note="copy.quizFailedNote"
             @submit="sendAnswers"

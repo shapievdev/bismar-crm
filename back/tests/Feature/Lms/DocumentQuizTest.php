@@ -77,9 +77,7 @@ final class DocumentQuizTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('data.title', 'Проверка знаний')
-            // Планку ставит правило, а не автор: документ зачитывается, когда
-            // все ответы верны.
-            ->assertJsonPath('data.passing_score', Quiz::PASSING_SCORE)
+            ->assertJsonPath('data.passing_score', 70)
             ->assertJsonCount(1, 'data.questions');
 
         $this->assertSame(1, $document->quiz()->count());
@@ -148,7 +146,23 @@ final class DocumentQuizTest extends TestCase
         $this->assertTrue($document->isAcknowledgedBy($reader));
     }
 
-    /** С ошибкой документ не зачитывается: планка — все верные ответы. */
+    public function test_document_is_acknowledged_when_configured_percentage_is_reached(): void
+    {
+        [$document, $quiz] = $this->documentWithQuiz();
+        $quiz->update(['passing_score' => 50]);
+        $questions = $quiz->questions()->with('options')->get();
+        $reader = $this->learner();
+        $answers = [
+            $questions[0]->id => [$questions[0]->options->firstWhere('is_correct', true)->id],
+            $questions[1]->id => [$questions[1]->options->firstWhere('is_correct', false)->id],
+        ];
+        $this->actingAs($reader)->postJson(route('lms.documents.quiz.submit', $document), ['answers' => $answers])
+            ->assertCreated()->assertJsonPath('data.score', 50)->assertJsonPath('data.passed', true)
+            ->assertJsonPath('data.is_acknowledged', true);
+        $this->assertTrue($document->isAcknowledgedBy($reader));
+    }
+
+    /** При стандартном пороге 100% одна ошибка не даёт зачесть документ. */
     public function test_one_wrong_answer_leaves_the_document_unread(): void
     {
         [$document, $quiz] = $this->documentWithQuiz();
